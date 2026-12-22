@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bloom – training journal</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17130F">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bloom">
+<meta name="claude:search" content="A training journal game where a 3D lily opens a little with each planned run or strength session and a new bud starts every week. Lush golden-hour scrapbook look.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#2A2118;--mute:#75675A;--paper:#F6EFE2;--line:#DDCFB8;--rust:#A94F27;--olive:#4C5A2E;--rose:#8E2F55;--serif:'Cormorant Garamond',Georgia,serif;--hand:'Caveat','Segoe Print',cursive}
+*{box-sizing:border-box;margin:0}
+body{font:300 15px/1.5 'Jost',system-ui,sans-serif;color:var(--ink);background:radial-gradient(circle at 20% 0,#4A5334,#232A1B 55%,#1A1D14) fixed;background-color:#1A1D14;padding:24px 14px 40px}
+main{max-width:900px;margin:auto}body{overflow-x:clip}html{overflow-x:clip}
+h1,h2{font-family:var(--serif);font-weight:500}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;color:#F6EFE2;margin-bottom:18px}
+h1{font-size:46px;font-style:italic;line-height:1}
+.hand{font-family:var(--hand);font-size:22px;line-height:1.2}
+.cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start}
+.col{display:flex;flex-direction:column;gap:20px;min-width:0}
+@media (max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}h1{font-size:38px}}
+.paper{background:var(--paper);border-radius:4px;padding:18px;box-shadow:0 18px 34px -18px #000;position:relative}
+.tape:before{content:'';position:absolute;top:-9px;left:50%;width:84px;height:20px;translate:-50% 0;rotate:-3deg;background:rgba(214,190,143,.82)}
+.print{padding:12px 12px 16px}
+.print svg.sc{width:100%;height:auto;display:block}
+.photo{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}
+.flower{position:absolute;width:92px;height:92px;pointer-events:none;z-index:2}
+.lbl{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+h2{font-size:30px;line-height:1.15}
+.mute{color:var(--mute);font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+button{font:400 13px 'Jost',system-ui,sans-serif;letter-spacing:.05em;border:1px solid var(--line);background:#FFFBF3;color:var(--ink);border-radius:30px;padding:9px 16px;cursor:pointer}
+button.main{width:100%;padding:13px;background:var(--rust);border-color:var(--rust);color:#FFF8EC}
+button:disabled{opacity:.7;cursor:default}
+button[aria-pressed=true]{border-color:var(--rust);color:var(--rust)}
+input{font:300 15px 'Jost',system-ui,sans-serif;padding:9px 14px;border-radius:30px;border:1px solid var(--line);background:#FFFBF3;color:var(--ink);width:100%}
+:focus-visible{outline:2px solid var(--rust);outline-offset:2px}
+.meter{height:5px;background:#E6D9C2;border-radius:5px;overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--rose),#E39A3B);transition:width .8s}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
+.d{border-bottom:2px solid var(--line);padding:4px 0 7px;font-size:11px;color:var(--mute)}
+.d b{display:block;font:600 17px/1.6 var(--serif);color:var(--ink)}
+.d.done{border-color:var(--olive)}.d.done b{color:var(--olive)}
+.d.now{background:#EADDC3;border-color:var(--rust)}.d.miss{opacity:.45}
+.film{display:flex;gap:10px;overflow-x:auto;background:#17130F;padding:14px 12px;border-radius:4px;scroll-snap-type:x mandatory;border-block:5px dashed #5A4F40}
+.fr{flex:0 0 118px;min-width:0;scroll-snap-align:start;background:#C9A879;padding:6px 6px 4px;text-align:center}
+.fr img{filter:contrast(1.08) saturate(1.1)}
+.fr svg,.fr img{width:100%;aspect-ratio:4/5;display:block;object-fit:cover}
+.fr p{font-family:var(--hand);font-size:17px;line-height:1.3}
+.fr label{font-size:11px;color:var(--ink);text-decoration:underline;cursor:pointer}
+.fr label:focus-within{outline:2px solid var(--rust)}
+.empty{color:#C9BBA3;font-family:var(--hand);font-size:21px;padding:30px 8px}
+.egg{transform-origin:180px 290px;animation:breathe 3.6s ease-in-out infinite}@keyframes breathe{50%{transform:scale(1.035)}}
+#view .egg:is(g[transform]){animation:none}.stage canvas{filter:contrast(1.08) saturate(1.1)}
+.stage{aspect-ratio:3/4;width:100%;position:relative}
+.stage:after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 70px rgba(20,10,0,.6);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");mix-blend-mode:overlay}
+.flower{display:none}
+.pop .sc{animation:dev 1.8s ease-out}
+@keyframes dev{from{filter:brightness(2.2) saturate(0)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><div><h1>Bloom</h1><p class="hand">one lily a week</p></div><div style="text-align:right"><p style="font:500 30px/1 var(--serif)" id="race"></p><p class="hand">days to Red Hill</p></div></header>
+<div class="cols">
+<div class="col">
+<section class="paper print tape" id="scene">
+<svg class="flower" style="left:-30px;bottom:92px" viewBox="-50 -50 100 100" aria-hidden="true"></svg>
+<svg class="flower" style="right:-22px;top:-24px;width:74px;height:74px" viewBox="-50 -50 100 100" aria-hidden="true"></svg>
+<div id="view"></div>
+<p class="mute" style="text-align:center;margin-top:6px">drag to turn it</p>
+<p class="hand" id="say" style="margin-top:12px;text-align:center"></p>
+</section>
+<section class="paper">
+<div class="row between"><span class="lbl">Sunlight</span><span class="mute" id="en"></span></div><div class="meter"><i id="enbar"></i></div>
+<div class="row between hand" style="margin-top:8px"><span id="streak"></span><span id="petals"></span></div>
+</section>
+</div>
+<div class="col">
+<section class="paper tape"><p class="lbl">Today</p><h2 id="quest"></h2><p class="mute" id="qnote" style="margin-bottom:14px"></p><button class="main" id="feed"></button></section>
+<section class="paper"><div class="row between" style="margin-bottom:8px"><span class="lbl">This week</span><span class="mute" id="km"></span></div><div class="week" id="week"></div></section>
+<section><div class="row between" style="color:#F6EFE2;margin-bottom:6px"><span class="hand">the film roll</span><span class="hand" id="count"></span></div><div class="film" id="film"></div></section>
+<details class="paper"><summary>Add a session, or connect Garmin</summary>
+<div class="row" style="margin:14px 0 8px"><button id="dToday" aria-pressed="true">Today</button><button id="dYest" aria-pressed="false">Yesterday</button></div>
+<div class="row"><button data-add="strength">Gym</button><button data-add="run">Run</button><button data-add="walk">Walk</button><input id="kmIn" type="number" min="0" step="0.1" placeholder="Run km" aria-label="Run distance in km" style="width:105px"></div>
+<div id="log" style="margin:10px 0 16px"></div>
+<p class="mute" id="gstat" style="margin-bottom:8px"></p>
+<div id="gform"><input id="pass" type="password" placeholder="Sync passphrase" aria-label="Sync passphrase"><button id="sync" style="margin-top:8px">Sync now</button></div>
+<p style="margin-top:10px"><a href="../" id="back" style="color:var(--rust)">Back to Daybook</a></p>
+</details>
+<div id="demo" hidden class="row" style="color:#F6EFE2"><span class="hand">preview:</span><button id="next">Add a session</button><button data-mood="90">Sunny</button><button data-mood="35">Fading</button><button data-mood="0">Dusk</button><button data-mood="">Real</button></div>
+</div>
+</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+var LIVE=location.hostname.endsWith('github.io')||location.search.indexOf('live')>-1;
+var START='2026-12-21',RACE='2027-01-30',KEY='daybook-quest-v1',PASS='daybook-garmin-pass';
+/* plan: one code per day from START. e=easy/recovery run, q=steady, L=long, U=upper, W=lower, M=mobility, R=rest, X=race */
+var PLAN=('e5 U q6 W R L15 e4 e6 U q8 W R L18 e5 e6 U q9 W R L21 e5 e6 U q10 M R L24 e5 '+
+ 'e5 U q7 M R L14 e4 e5 M q5 R e3 X42.2 R').split(' ');
+var NAMES={e:'Easy run',q:'Steady run',L:'Long run',U:'Upper body + core',W:'Lower body',M:'Mobility',R:'Rest day',X:'Red Hill Marathon'};
+var NOTES={e:'Conversational pace.',q:'Includes a block at 7:00/km.',L:'Easy pace. Carry water and fuel.',U:'Strength session.',W:'Keep it light.',M:'Gentle, no heavy lifting.',R:'Resting feeds the plan too. Pip does not get hungry today.',X:'Race day.'};
+function $(i){return document.getElementById(i)}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function date(k){var p=k.split('-');return new Date(+p[0],p[1]-1,+p[2],12)}
+function add(k,n){var d=date(k);d.setDate(d.getDate()+n);return iso(d)}
+function diff(a,b){return Math.round((date(b)-date(a))/864e5)}
+function plan(k){var c=PLAN[diff(START,k)];if(!c)return{t:'R',km:0};return{t:c[0],km:+c.slice(1)||0}}
+function isRun(t){return 'eqLX'.indexOf(t)>-1}
+function need(t){return isRun(t)?'run':t==='R'?null:'strength'}
+
+var S={photos:{},manual:[],garmin:{},updated:''};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+if(!LIVE&&!S.seeded){S.manual.push({id:'seed',date:'2026-12-21',type:'run',km:5.1});S.seeded=1}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var yest=false,peek=null;
+
+function entries(k){
+  var g=Object.values(S.garmin).filter(function(a){return a.date===k});
+  var m=S.manual.filter(function(a){return a.date===k&&!g.some(function(x){return x.type===a.type})});
+  return g.concat(m)
+}
+function points(a){return a.type==='run'?Math.min(55,18+3*(a.km||0)):a.type==='strength'?30:a.type==='walk'?10:15}
+function simulate(today){
+  var e=60,xp=0,streak=0,n=Math.max(0,diff(START,today));
+  for(var i=0;i<=n;i++){
+    var k=add(START,i),p=plan(k),list=entries(k),food=Math.min(60,list.reduce(function(s,a){return s+points(a)},0));
+    e=Math.min(100,e+food);xp+=food;
+    var want=need(p.t),done=want?list.some(function(a){return a.type===want}):true;
+    if(done&&(want||k<today))streak++;else if(k<today)streak=0;
+    if(k<today&&want)e=Math.max(0,e-18);
+  }
+  return{e:Math.round(e),xp:Math.round(xp),streak:streak}
+}
+
+var uid=0;
+function curve(d,w,c){return '<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round"/>'}
+function lily(el,c){var o='';for(var i=0;i<6;i++)o+='<path d="M0 0C-16 -14 -10 -40 0 -48C12 -36 16 -16 0 0Z" fill="'+(i%2?c:'#E58FAE')+'" transform="rotate('+i*60+')"/>';for(var j=0;j<5;j++){var a=j*72*Math.PI/180;o+=curve('M0 0L'+(Math.cos(a)*22).toFixed(1)+' '+(Math.sin(a)*22).toFixed(1),1.5,'#6E3A12')+'<circle cx="'+(Math.cos(a)*22).toFixed(1)+'" cy="'+(Math.sin(a)*22).toFixed(1)+'" r="2.5" fill="#E9A23B"/>'}el.innerHTML=o}
+document.querySelectorAll('.flower').forEach(function(el,i){lily(el,i?'#C9622F':'#A83267')});
+
+function short(k){return date(k).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}
+function sessions(today){var out=[];for(var d=START;d<=today&&d<=RACE;d=add(d,1))entries(d).forEach(function(a){if(!out.some(function(x){return x.k===d+a.type}))out.push({k:d+a.type,date:d,type:a.type,km:a.km})});return out}
+function addPhoto(key,file){
+  var img=new Image(),url=URL.createObjectURL(file);
+  img.onload=function(){var s=Math.min(1,600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+    S.photos[key]=c.toDataURL('image/jpeg',.75);
+    try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$('say').textContent='No room left to keep that photo on this device.'}
+    render(true)};
+  img.onerror=function(){$('say').textContent="That file didn't open as a photo. Try a JPG or PNG."};img.src=url;
+}
+function picture(src,label){var i=document.createElement('img');i.src=src;i.alt=label;return i}
+/* illustration */
+var GLOW={gold:1,soft:.75,fade:.4,dusk:.1};
+var KINDS=[{edge:'#FBD3D6',body:'#B3063F',deep:'#64002A',dot:'#3A0016'},{edge:'#FFD77A',body:'#E06A06',deep:'#9C2E04',dot:'#541404'}];
+/* flat lily: film-roll pictures, and the fallback when 3D is not available */
+function bloomArt(o,light,label,kind){
+  var k=KINDS[kind||0],g=GLOW[light],out='<svg class="sc" viewBox="0 0 360 450" role="img" aria-label="'+label+'"><rect width="360" height="450" fill="'+(g>.5?'#6B4A22':g>.2?'#35302A':'#151820')+'"/><path d="M180 250Q170 350 182 450" stroke="#4C7038" stroke-width="12" fill="none"/>';
+  for(var i=0;i<6;i++){var a=[-60,60,180,0,-120,120][i]*o+[-9,9,3,-3,-6,6][i]*(1-o),w=i<3?62:44,l=170;
+    out+='<g transform="translate(180 260) rotate('+a.toFixed(1)+')" opacity="'+(.45+.55*g)+'"><path d="M0 0C-'+w*(.4+.6*o)+' -40 -'+w*(.4+.6*o)+' -120 0 -'+l+'C'+w*(.4+.6*o)+' -120 '+w*(.4+.6*o)+' -40 0 0Z" fill="'+k.body+'" stroke="'+k.edge+'" stroke-width="4"/><path d="M0 -8V-'+(l-30)+'" stroke="#F3D98A" stroke-width="2"/></g>'}
+  if(o>.4)for(var j=0;j<6;j++){var b=(j*60+20)*Math.PI/180,x=180+Math.cos(b)*62*o,y=240+Math.sin(b)*52*o;out+='<path d="M180 260L'+x.toFixed(0)+' '+y.toFixed(0)+'" stroke="#E8E2A8" stroke-width="3"/><ellipse cx="'+x.toFixed(0)+'" cy="'+y.toFixed(0)+'" rx="9" ry="4" fill="#8A3A12"/>'}
+  return out+'</svg>';
+}
+var B=null;
+var V={curl:1.45,wave:2,size:1.02,zoom:7.2};
+function make3d(host){
+  if(!window.THREE)return null;
+  var T=THREE,r;try{r=new T.WebGLRenderer({antialias:true,alpha:true})}catch(e){return null}
+  r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+  r.outputEncoding=T.sRGBEncoding;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.1;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
+  var el=r.domElement;el.style.cssText='width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab';el.setAttribute('role','img');
+  var wrap=document.createElement('div');wrap.className='sc stage';wrap.appendChild(el);host.textContent='';host.appendChild(wrap);
+  var scene=new T.Scene(),cam=new T.PerspectiveCamera(34,.8,.1,50);cam.position.set(0,.9,V.zoom);cam.lookAt(0,.05,0);
+  var hemi=new T.HemisphereLight(0xffe2bd,0x141a0c,.6),sun=new T.DirectionalLight(0xffd39a,.8),back=new T.DirectionalLight(0xff9a50,.7);
+  sun.position.set(5,3,2.6);back.position.set(-3,3,-4);scene.add(hemi,sun,back);
+  var plant=new T.Group();scene.add(plant);
+  sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.002;sun.shadow.radius=4;
+  var sc_=sun.shadow.camera;sc_.left=sc_.bottom=-4;sc_.right=sc_.top=4;
+  function canvas(w,h,draw){var c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);var t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t}
+  function dot(a,b){return canvas(128,128,function(x){var g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,a);g.addColorStop(.6,a.replace(/[\d.]+\)$/,'.35)'));g.addColorStop(1,b);x.fillStyle=g;x.fillRect(0,0,128,128)})}
+  /* petal paint: soft pale margin, uneven centre, midrib, veins, speckles and raised papillae */
+  function rnd(n){var x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)}
+  function paint(k){return canvas(512,1024,function(x){
+    x.fillStyle=k.edge;x.fillRect(0,0,512,1024);
+    function lance(d){x.beginPath();x.moveTo(256,1060);x.bezierCurveTo(-20+d,840,40+d,340,256,40+d*2);x.bezierCurveTo(472-d,340,532-d,840,256,1060);x.fill()}
+    x.filter='blur(16px)';x.fillStyle=k.body;x.globalAlpha=.85;lance(-22);x.globalAlpha=1;lance(16);
+    x.fillStyle=k.deep;x.beginPath();x.ellipse(256,720,85,300,0,0,7);x.fill();x.filter='none';
+    for(var i=0;i<900;i++){var u=rnd(i),px=256+(rnd(i+900)-.5)*420*Math.sin(Math.PI*(.15+u*.72)),py=990-u*900;
+      x.strokeStyle=i%3?'rgba(255,200,205,.10)':'rgba(90,0,30,.14)';x.lineWidth=1+rnd(i+5)*2;x.beginPath();x.moveTo(px,py);x.quadraticCurveTo(px+(px-256)*.12,py-40,px+(px-256)*.22,py-60-rnd(i+7)*60);x.stroke()}
+    var g=x.createLinearGradient(0,1024,0,80);g.addColorStop(0,'#B9CC55');g.addColorStop(.28,'#EFD27C');g.addColorStop(.7,'rgba(255,205,170,.25)');g.addColorStop(1,'rgba(255,220,160,0)');
+    x.strokeStyle=g;x.lineCap='round';x.lineWidth=17;x.beginPath();x.moveTo(256,1024);x.lineTo(256,110);x.stroke();
+    x.lineWidth=4;x.strokeStyle='rgba(80,0,30,.35)';[-11,11].forEach(function(d){x.beginPath();x.moveTo(256+d,1000);x.lineTo(256+d*.4,200);x.stroke()});
+    x.fillStyle=k.dot;for(var n=0;n<330;n++){var u2=Math.pow(rnd(n+31),1.3),qx=256+(rnd(n+77)-.5)*300*Math.sin(Math.PI*(.2+u2*.6)),qy=940-u2*560;if(Math.abs(qx-256)<20)continue;
+      x.globalAlpha=.45+rnd(n)*.5;x.beginPath();x.ellipse(qx,qy,1.5+rnd(n+1)*4,2+rnd(n+2)*7,(qx-256)*.002,0,7);x.fill()}
+    x.globalAlpha=1;
+  })}
+  var tex=KINDS.map(paint),NU=44,NV=24;
+  function v3(x,y,z){return new T.Vector3(x,y,z)}
+  function shadowed(m){m.castShadow=m.receiveShadow=true;return m}
+  function makeHead(seed){
+    var head=new T.Group();
+    var tepals=[0,1,2,3,4,5].map(function(i){
+      var inner=i%2===0,m=new T.MeshStandardMaterial({map:tex[0],bumpMap:tex[0],bumpScale:.012,side:T.DoubleSide,roughness:.46,emissive:0xffffff,emissiveMap:tex[0],emissiveIntensity:.14});
+      var mesh=shadowed(new T.Mesh(new T.PlaneGeometry(1,1,NV,NU),m));head.add(mesh);
+      return{mesh:mesh,a:i*Math.PI/3+(rnd(seed+i)-.5)*.18,inner:inner,len:.93+rnd(seed+i+9)*.14,twist:(rnd(seed+i+17)-.5)*.5,curl:.8+rnd(seed+i+23)*.45}});
+    var inside=new T.Group();head.add(inside);
+    var fil=new T.MeshStandardMaterial({color:0xc9d46a,roughness:.45}),anther=new T.MeshStandardMaterial({color:0x8a2c08,roughness:1});
+    for(var i=0;i<7;i++){var a=i*1.02+.5+seed,sp=i===6?.14:.5+rnd(seed+i)*.35,top=i===6?1.95:1.35+rnd(seed+i+4)*.35;
+      var end=v3(Math.sin(a)*sp,top,Math.cos(a)*sp),cv=new T.CatmullRomCurve3([v3(0,0,0),v3(end.x*.15,top*.5,end.z*.15),v3(end.x*.55,top*.9,end.z*.55),end]);
+      inside.add(shadowed(new T.Mesh(new T.TubeGeometry(cv,24,i===6?.026:.015,7),fil)));
+      var tip=shadowed(new T.Mesh(new T.SphereGeometry(i===6?.07:.045,14,10),i===6?new T.MeshStandardMaterial({color:0x8d4a58,roughness:.3}):anther));
+      tip.position.copy(end);if(i<6){tip.scale.set(2.8,.9,1);tip.rotation.set(0,a,(rnd(i+seed)-.5)*.7)}inside.add(tip)}
+    fil.color.convertSRGBToLinear();anther.color.convertSRGBToLinear();
+    return{group:head,tepals:tepals,inside:inside};
+  }
+  function shape(p,o){
+    var pos=p.mesh.geometry.attributes.position,s=Math.sin(p.a),c=Math.cos(p.a),L=(p.inner?2.25:2.15)*p.len,W=p.inner?.6:.4;
+    var rr=.08,yy=0,line=[];
+    for(var n=0;n<=NU;n++){var u=n/NU,phiC=.42*Math.cos(Math.PI*u*.95),phiO=(p.inner?.72:.86)+1.9*V.curl*p.curl*u*u*u,phi=phiC+(phiO-phiC)*o;line.push([rr,yy,phi]);rr+=Math.sin(phi)*L/NU;yy+=Math.cos(phi)*L/NU}
+    for(var iu=0;iu<=NU;iu++)for(var iv=0;iv<=NV;iv++){
+      var q=NU-iu,t=q/NU,v=iv/NV*2-1,pt=line[q],phi_=pt[2];
+      var wid=Math.pow(Math.max(0,Math.sin(Math.PI*Math.min(1,Math.pow(t,p.inner?.95:1.08)*.76+.05))),.75)*Math.sqrt(Math.max(0,1-Math.pow(t,7)));
+      var closedW=Math.max(.04,pt[0])*.62,w=(closedW+(W-closedW)*o)*wid;
+      var cup=(v*v*.34-.05)*w+o*Math.abs(v*v*v)*(Math.sin(t*19+p.a*5)*.055+Math.sin(t*37+v*3+p.a)*.022)*V.wave*wid-o*.04*Math.exp(-v*v*30)*wid;
+      var rad=pt[0]-Math.cos(phi_)*cup+(p.inner?0:.025),y=pt[1]+Math.sin(phi_)*cup+o*p.twist*v*w*t*(p.inner?1:.5)-(p.inner?0:o*(.05+.09*t)),lat=v*w+o*p.twist*.3*t*t;
+      pos.setXYZ(iu*(NV+1)+iv,s*rad+c*lat,y,c*rad-s*lat);
+    }
+    pos.needsUpdate=true;p.mesh.geometry.computeVertexNormals();
+  }
+  var green=new T.MeshStandardMaterial({color:0x4f7a2c,roughness:.42,side:T.DoubleSide}),deep=new T.MeshStandardMaterial({color:0x24451f,roughness:.6,side:T.DoubleSide});
+  function tube(pts,rad){var m=shadowed(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),40,rad,10),green));plant.add(m);return m}
+  /* [x, y, z, size, tilt, roll, turn, bloom starts at] */
+  var heads=[[-.28,-.78,.85,.8,.3,.16,0,0],[-.82,.72,-.1,.66,.22,.42,.5,.22],[.98,.14,.05,.68,.18,-.55,-.4,.44]].map(function(q,i){
+    var h=makeHead(i*11+2);h.group.position.set(q[0],q[1],q[2]);h.group.scale.setScalar(q[3]*V.size);h.tilt=q[4];h.group.rotation.set(q[4],q[6],q[5]);h.from=q[7];plant.add(h.group);
+    tube([v3(q[0],q[1],q[2]),v3(q[0]*.5,q[1]-.8,q[2]-.6),v3(q[0]*.15,-3.2,-.3)],.075);return h});
+  var budMat=new T.MeshStandardMaterial({map:tex[0],roughness:.5,color:0xc9a0a0});
+  [[.5,1.45,.2,1,-.22],[1.35,1.2,-.7,.7,-.55]].forEach(function(b){var g=new T.SphereGeometry(.2,28,32),p=g.attributes.position;
+    for(var i=0;i<p.count;i++){var y=p.getY(i)/.2,th=Math.atan2(p.getZ(i),p.getX(i)),f=1+.09*Math.cos(th*6)-.25*Math.max(0,y);p.setXYZ(i,p.getX(i)*f,p.getY(i)*3.1,p.getZ(i)*f)}g.computeVertexNormals();
+    var m=shadowed(new T.Mesh(g,budMat));m.position.set(b[0],b[1],b[2]);m.scale.setScalar(b[3]);m.rotation.z=b[4];plant.add(m);tube([v3(b[0]-.13*b[3],b[1]-.55*b[3],b[2]),v3(b[0]*.5,b[1]-1.5,b[2]-.6),v3(0,-3,-.5)],.035)});
+  var white=new T.MeshStandardMaterial({color:0xf6f0e0,roughness:.7,side:T.DoubleSide}),yellow=new T.MeshStandardMaterial({color:0xd8b62a,roughness:.9});
+  [green,deep,white,yellow].forEach(function(m){m.color.convertSRGBToLinear()});
+  function leaf(len,wid,mat){var g=new T.PlaneGeometry(1,1,8,24),p=g.attributes.position;
+    for(var i=0;i<p.count;i++){var u=p.getY(i)+.5,v=p.getX(i)*2,w=wid*Math.pow(Math.sin(Math.PI*Math.min(.97,u*.9+.05)),.7);p.setXYZ(i,v*w,u*len,.55*v*v*w-.12*w*Math.exp(-v*v*40)+.5*u*u*u*len*.4)}
+    g.computeVertexNormals();return shadowed(new T.Mesh(g,mat))}
+  [[.35,1.35,-.7],[.82,1.62,-.9],[1.2,.95,-.6],[-1.45,-.35,-.6],[1.35,-1.15,-.3]].forEach(function(d,n){var f=new T.Group();f.position.set(d[0],d[1],d[2]);f.rotation.x=.25;
+    for(var i=0;i<18;i++){var l=leaf(.27,.068,white);l.rotation.z=i*Math.PI/9+rnd(i+n)*.1;f.add(l)}
+    var c=new T.Mesh(new T.SphereGeometry(.085,14,10),yellow);c.scale.z=.6;c.position.z=.04;f.add(c);plant.add(f)});
+  for(var j=0;j<46;j++){var near=j<16,m=leaf(1.1+rnd(j)*1.3,.13+rnd(j+3)*.13,j%3?green:deep);
+    m.position.set((rnd(j+50)-.5)*(near?3:5),near?-2.3+rnd(j+60)*1.3:-2.6+rnd(j+60)*2.6,near?-.7-rnd(j)*.5:-1.4-rnd(j+9));
+    m.rotation.set((rnd(j+1)-.5)*.6,(rnd(j+2)-.5)*2,(rnd(j+70)-.5)*2.6);plant.add(m)}
+  /* out-of-focus room in late sun */
+  scene.background=canvas(480,600,function(x){
+    var g=x.createLinearGradient(480,0,0,600);g.addColorStop(0,'#E9C48C');g.addColorStop(.35,'#8E6B46');g.addColorStop(.75,'#2C2A17');g.addColorStop(1,'#16190F');x.fillStyle=g;x.fillRect(0,0,480,600);
+    x.filter='blur(14px)';
+    x.fillStyle='#1F5B57';x.fillRect(-20,470,520,160);for(var p=0;p<6;p++){x.fillStyle=p%2?'#7A4A24':'#2E756C';x.fillRect(-20,478+p*24,520,9)}
+    for(var i=0;i<80;i++){x.fillStyle=['#29421C','#3E5C22','#5F7A2C','#16250F'][i%4];x.beginPath();x.ellipse(rnd(i)*220-20+(i>55?300:0),150+rnd(i+1)*400,9+rnd(i+2)*9,40+rnd(i+3)*55,(rnd(i+4)-.5)*2,0,7);x.fill()}
+    x.fillStyle='#A8502A';x.beginPath();x.ellipse(300,82,34,46,0,0,7);x.fill();
+    ['#E69AA6','#F2E9D8','#B5224E','#C63A66'].forEach(function(c,n){for(var i=0;i<6;i++){x.fillStyle=c;x.globalAlpha=.8;x.beginPath();x.arc(60+rnd(n*9+i)*390,120+rnd(n*9+i+4)*260,8+rnd(i+n)*16,0,7);x.fill()}});x.globalAlpha=1;
+    for(var b=0;b<22;b++){x.fillStyle='rgba(255,214,140,'+(.12+rnd(b)*.3)+')';x.beginPath();x.arc(200+rnd(b+2)*300,rnd(b+3)*260,7+rnd(b+4)*22,0,7);x.fill()}
+  });
+  var want={o:0,glow:1},o=0,drawn=-1,glow=1,spin=0,drag=null,clock=0,last=0,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.onpointerdown=function(e){drag=e.clientX;el.setPointerCapture(e.pointerId)};
+  el.onpointermove=function(e){if(drag!==null){spin+=(e.clientX-drag)*.01;drag=e.clientX}};
+  el.onpointerup=el.onpointercancel=function(){drag=null};
+  function pose(o){heads.forEach(function(h){var x=Math.max(0,Math.min(1,(o-h.from)/.56));x=x*x*(3-2*x);
+      h.tepals.forEach(function(p){shape(p,x)});h.inside.scale.setScalar(.35+.65*x);h.inside.visible=x>.3;h.group.rotation.x=h.tilt+.82*x})}
+  function lights(glow){hemi.intensity=.1+.22*glow;sun.intensity=.12+1.45*glow;back.intensity=.6*glow;r.toneMappingExposure=.5+.5*glow;
+    heads.forEach(function(h){h.tepals.forEach(function(p){p.mesh.material.emissiveIntensity=.01+.05*glow})});}
+  function paintKind(kind){heads.forEach(function(h){h.tepals.forEach(function(p){var m=p.mesh.material;m.map=m.emissiveMap=m.bumpMap=tex[kind]})});budMat.map=tex[kind]}
+  var shots={},kindNow=0;
+  /* a small still of the same 3D lilies, at a given stage of bloom */
+  function snap(open,kind){
+    var key=open.toFixed(3)+kind;if(shots[key])return shots[key];
+    var ratio=r.getPixelRatio(),size=r.getSize(new T.Vector2()),aspect=cam.aspect,ry=plant.rotation.y,rz=plant.rotation.z;
+    r.setPixelRatio(1);r.setSize(320,400,false);cam.aspect=.8;cam.updateProjectionMatrix();
+    paintKind(kind);pose(open);lights(1);plant.rotation.set(0,0,0);r.render(scene,cam);
+    var url=el.toDataURL('image/jpeg',.86);
+    r.setPixelRatio(ratio);r.setSize(size.x,size.y,false);cam.aspect=aspect;cam.updateProjectionMatrix();
+    paintKind(kindNow);plant.rotation.set(0,ry,rz);drawn=-1;pose(o);lights(glow);r.render(scene,cam);
+    return shots[key]=url;
+  }
+  function frame(now){
+    var dt=Math.min(.05,(now-last)/1000||.016);last=now;if(!still)clock+=dt;
+    var w=wrap.clientWidth,h=wrap.clientHeight;
+    if(w&&el.width!==Math.floor(w*r.getPixelRatio())){r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+    var k=still?1:1-Math.pow(.08,dt);o+=(want.o-o)*k;glow+=(want.glow-glow)*k;
+    if(Math.abs(o-drawn)>.002){drawn=o;pose(o)}
+    lights(glow);
+    plant.rotation.y=spin+(still?0:Math.sin(clock*.35)*.08);plant.rotation.z=still?0:Math.sin(clock*.8)*.006;
+    r.render(scene,cam);requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  return{snap:snap,set:function(open,lit,kind){
+    kindNow=kind;
+    want.o=open;want.glow=GLOW[lit];
+    paintKind(kind);
+    el.setAttribute('aria-label','A lily, '+Math.round(open*100)+'% in bloom. Drag to turn it.')}};
+}
+function show3d(open,light,kind,label){
+  if(B===null)B=make3d($('view'))||false;
+  if(B)B.set(open,light,kind);else $('view').innerHTML=bloomArt(open,light,label,kind);
+}
+
+/* the planned sessions of the week containing day k, and how many are done by then */
+function weekOf(k){
+  var w=Math.max(0,Math.floor(diff(START,k)/7)),planned=0,hit=0;
+  for(var i=0;i<7;i++){var d=add(START,w*7+i),n=need(plan(d).t);if(d>RACE||!n)continue;planned++;if(d<=k&&entries(d).some(function(a){return a.type===n}))hit++}
+  return{w:w,planned:planned,hit:hit,open:planned?hit/planned:0,kind:w%2};
+}
+var peekBloom=null;
+
+function render(pop){
+  var today=iso(new Date()),sim=simulate(today),e=peek===null?sim.e:peek,p=plan(today),list=entries(today),want=need(p.t);
+  var done=want&&list.some(function(a){return a.type===want});
+  var light=e<=0?'dusk':e<40?'fade':e<65?'soft':'gold';
+  var all=sessions(today),wk_=weekOf(today);
+  if(peekBloom!==null){var sh=Math.min(peekBloom,wk_.planned);wk_={w:wk_.w,planned:wk_.planned,hit:sh,open:sh/wk_.planned,kind:wk_.kind}}
+  var sc=$('scene');sc.className='paper print tape';if(pop){void sc.offsetWidth;sc.classList.add('pop')}
+  show3d(wk_.open,light,wk_.kind,'A lily, '+wk_.hit+' of '+wk_.planned+' sessions done this week');
+  $('say').textContent=wk_.open>=1?'full bloom. you did the whole week.':light==='dusk'?'it misses the sun. one session brings it back.':done?'it opened a little more.':light==='fade'?'the light is slipping.':!want?'resting is part of growing.':wk_.hit?'keep going, it is opening.':'a new bud. a new week.';
+  $('race').textContent=Math.max(0,diff(today,RACE));
+  $('en').textContent=e+' / 100';$('enbar').style.width=e+'%';
+  $('petals').textContent=wk_.hit+' of '+wk_.planned+' this week';
+  $('streak').textContent=sim.streak?sim.streak+(sim.streak===1?' day':' days')+' in a row':'one session starts a streak';
+  $('quest').textContent=NAMES[p.t]+(p.km?' · '+p.km+' km':'');
+  $('qnote').textContent=p.t==='R'?'Resting is part of the plan.':NOTES[p.t];
+  var f=$('feed');f.hidden=!want;f.textContent=done?'Done ✓':'I did it';f.disabled=!!done;
+  var mon=add(today,-((date(today).getDay()+6)%7)),wk='',pk=0,dk=0;
+  for(var i=0;i<7;i++){var k=add(mon,i),q=plan(k),es=entries(k),w=need(q.t),in_=k>=START&&k<=RACE;
+    var ok=in_&&w&&es.some(function(a){return a.type===w});
+    pk+=in_&&isRun(q.t)?q.km:0;es.forEach(function(a){if(a.type==='run')dk+=a.km||0});
+    var icon=!in_?'·':ok?'✓':q.t==='R'?'☾':isRun(q.t)?Math.round(q.km):'gym';
+    wk+='<div class="d'+(ok?' done':'')+(k===today?' now':'')+(k<today&&w&&!ok&&in_?' miss':'')+'" title="'+(in_?NAMES[q.t]:'')+'">'+'MTWTFSS'[i]+'<b>'+icon+'</b></div>'}
+  $('week').innerHTML=wk;$('km').textContent=+dk.toFixed(1)+' of '+ +pk.toFixed(1)+' km';
+  var film=$('film');film.textContent='';$('count').textContent=all.length+(all.length===1?' memory':' memories');
+  if(!all.length)film.innerHTML='<p class="empty">your first session makes your first memory</p>';
+  all.slice().reverse().forEach(function(x){
+    var d=document.createElement('div');d.className='fr';
+    var cap=(x.km?x.km+' km':x.type==='strength'?'gym':x.type)+' · '+short(x.date);
+    if(S.photos[x.k])d.appendChild(picture(S.photos[x.k],'Your photo, '+cap));else if(B)d.appendChild(picture(B.snap(weekOf(x.date).open,weekOf(x.date).kind),'Your lilies, '+cap));else d.innerHTML=bloomArt(weekOf(x.date).open,'gold',cap,weekOf(x.date).kind);
+    var t=document.createElement('p');t.textContent=cap;d.appendChild(t);
+    var l=document.createElement('label');l.textContent=S.photos[x.k]?'change photo':'use my photo';
+    var inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.style.cssText='position:absolute;opacity:0;width:1px';inp.onchange=function(){if(inp.files[0])addPhoto(x.k,inp.files[0])};
+    l.appendChild(inp);d.appendChild(l);film.appendChild(d)});
+  var log=$('log');log.textContent='';
+  [add(today,-1),today].forEach(function(k){entries(k).forEach(function(a){
+    var r=document.createElement('div');r.className='row between mute';
+    var t=document.createElement('span');t.textContent=(k===today?'Today':'Yesterday')+' · '+a.type+(a.km?' '+a.km+' km':'')+(a.g?' · Garmin':'');r.appendChild(t);
+    if(!a.g){var b=document.createElement('button');b.textContent='Remove';b.onclick=function(){S.manual=S.manual.filter(function(x){return x.id!==a.id});save();render()};r.appendChild(b)}
+    log.appendChild(r)})});
+}
+function log(type,km,k){
+  if(k<START)return;
+  S.manual.push({id:Date.now().toString(36),date:k,type:type,km:km||0});peek=null;save();render(true)
+}
+
+/* Garmin: same encrypted file and passphrase as Daybook */
+function b64(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})}
+function kind(a){var s=(a.type||'')+' '+a.name;return /run|jog|marathon|parkrun/i.test(s)?'run':/strength|gym|weight|upper|lower|core|hiit|pilates|yoga|mobility/i.test(s)?'strength':/walk|hik/i.test(s)?'walk':'other'}
+function getPass(){try{return localStorage.getItem(PASS)||''}catch(e){return''}}
+async function sync(){
+  var pw=getPass(),g=$('gstat');
+  if(!LIVE){g.textContent='Auto-sync works once this page lives in your Daybook site. This preview has your 21 Dec run typed in from your plan sheet.';return}
+  if(!pw){g.textContent='Enter the passphrase you saved as SYNC_PASSPHRASE on GitHub. You only do this once.';return}
+  try{
+    var doc=await (await fetch('../garmin-activities.enc.json?t='+Date.now(),{cache:'no-store'})).json();
+    var km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+    var key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(doc.salt),iterations:doc.iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+    var data=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(doc.iv)},key,b64(doc.ct))));
+    var fresh=0;
+    data.activities.forEach(function(a){if(!S.garmin[a.id])fresh++;var t=kind(a);S.garmin[a.id]={date:a.id.slice(0,10),type:t,km:a.km||(t==='run'?+(a.min/7).toFixed(1):0),g:1}});
+    S.updated=data.updated;save();render(fresh>0);
+    g.textContent='Synced. Garmin data as of '+new Date(data.updated).toLocaleString();
+  }catch(err){g.textContent=err.name==='OperationError'?'That passphrase did not work.':"Couldn't load the Garmin data. Try again."}
+}
+$('feed').onclick=function(){var t=iso(new Date()),p=plan(t);log(need(p.t),isRun(p.t)?p.km:0,t)};
+document.querySelectorAll('[data-add]').forEach(function(b){b.onclick=function(){var t=iso(new Date()),ty=b.dataset.add,km=+$('kmIn').value;if(ty==='run'&&!(km>0)){$('kmIn').focus();return}log(ty,ty==='run'?km:0,yest?add(t,-1):t);$('kmIn').value=''}});
+[['dToday',false],['dYest',true]].forEach(function(x){$(x[0]).onclick=function(){yest=x[1];$('dToday').setAttribute('aria-pressed',!yest);$('dYest').setAttribute('aria-pressed',yest)}});
+document.querySelectorAll('[data-mood]').forEach(function(b){b.onclick=function(){peek=b.dataset.mood===''?null:+b.dataset.mood;render();$('scene').scrollIntoView({behavior:'smooth',block:'center'})}});
+$('sync').onclick=function(){var v=$('pass').value.trim();if(v){try{localStorage.setItem(PASS,v)}catch(e){}$('pass').value=''}sync()};
+if(!LIVE){$('demo').hidden=false;$('gform').hidden=true;$('back').hidden=true}
+document.addEventListener('visibilitychange',function(){if(!document.hidden){render();sync()}});
+$('next').onclick=function(){var w=weekOf(iso(new Date()));peekBloom=((peekBloom===null?w.hit:peekBloom)+1)%(w.planned+1);render()};
+document.querySelector('[data-mood=""]').addEventListener('click',function(){peekBloom=null;render()});
+render();sync();
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
+</body>
+</html>

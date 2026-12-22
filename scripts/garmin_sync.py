@@ -56,6 +56,8 @@ def main():
             "name": (a.get("activityName") or tkey.replace("_", " ").title()).strip()[:60],
             "kcal": int(round(float(a.get("calories") or 0))),
             "min": int(round(float(a.get("duration") or 0) / 60)),
+            "type": tkey,
+            "km": round(float(a.get("distance") or 0) / 1000, 2),
         })
     acts.sort(key=lambda x: x["id"])
 
