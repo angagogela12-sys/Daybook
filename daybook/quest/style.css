@@ -126,6 +126,7 @@ dialog[open]{animation:up .28s ease-out}@keyframes up{from{transform:translateY(
 #toast{position:fixed;z-index:9;left:50%;translate:-50% 0;bottom:calc(92px + env(safe-area-inset-bottom));background:#17130F;color:var(--paper);border:1px solid #4A4133;border-radius:14px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;width:max-content;max-width:calc(100% - 24px);animation:up .25s ease-out}
 #toast button{background:none;border-color:#6B5E4B;color:#F0B568;min-height:38px;padding:6px 14px}
 a{color:var(--rust)}
+summary{cursor:pointer;padding:10px 0;min-height:42px}#gready{display:flex;flex-direction:column;gap:6px;align-items:stretch}#gready .link{align-self:flex-start;padding-left:0}#keyBox ol{padding-left:20px;margin:8px 0 12px}#keyBox p{margin-bottom:8px}
 @media (max-width:760px){.cols,.weeks{grid-template-columns:minmax(0,1fr)}.bed{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}h1{font-size:40px}.tiles{grid-template-columns:1fr 1fr}}
 /* phone: a small framed flower, then what to do today, then the rest, with air between them */
 @media (max-width:760px){

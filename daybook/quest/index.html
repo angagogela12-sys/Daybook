@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Bloom – training journal</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17130F">
 <link rel="icon" href="icons/icon-192.png">
@@ -121,7 +121,16 @@
   <h2 id="sTitle">More</h2>
   <h3>Garmin</h3>
   <p class="mute" id="gstat" aria-live="polite"></p>
-  <form id="gform" class="row nowrap"><input id="pass" type="password" autocomplete="current-password" placeholder="Sync passphrase" aria-label="Sync passphrase"><button>Sync now</button></form>
+  <form id="gform" class="row nowrap"><input id="pass" type="password" autocomplete="current-password" placeholder="Sync passphrase" aria-label="Sync passphrase"><button>Save</button></form>
+  <div id="gready"><button class="main" id="syncNow">Sync now</button>
+  <details id="keyBox"><summary id="keySum">Let Sync now fetch from Garmin</summary>
+    <p class="mute">Without a key, Sync now only collects what GitHub has already fetched. With one, it asks GitHub to fetch your latest workouts straight away.</p>
+    <ol class="mute"><li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">GitHub's new token page</a> and name it Bloom.</li><li>Pick an expiry date.</li><li>Under Repository access, choose Only select repositories, then Daybook.</li><li>Under Permissions, add Actions and set it to Read and write.</li><li>Generate it, copy it and paste it here.</li></ol>
+    <form id="keyForm" class="row nowrap"><input id="ghKey" type="password" autocomplete="off" placeholder="GitHub key" aria-label="GitHub key"><button>Save</button></form>
+    <p class="mute">It stays on this device and is never put in a saved copy.</p>
+    <button type="button" class="link" id="keyForget">Remove the key</button>
+  </details>
+  <button type="button" class="link" id="passChange">Change sync passphrase</button></div>
   <h3>Keep it safe</h3>
   <p class="mute">Your sessions, pages and photos live only on this device. Save a copy now and then, and before you change phones. The file isn't encrypted, so keep it somewhere private.</p>
   <div class="row"><button id="backup">Save a copy</button><label class="btn">Bring a copy back<input type="file" id="restore" accept="application/json,.json"></label></div>
