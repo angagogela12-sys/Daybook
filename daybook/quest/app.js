@@ -254,27 +254,66 @@ function drawDay(){
 /* ---------- Garmin: same encrypted file and passphrase as Daybook ---------- */
 function b64(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})}
 function getPass(){try{return localStorage.getItem(PASS)||''}catch(e){return''}}
-var syncing=false;
-async function sync(){
+var GKEY='bloom-github-key',API='https://api.github.com/repos/angagogela12-sys/Daybook/',FLOW=API+'actions/workflows/garmin-sync.yml/',syncing=false,fetching=false;
+function getKey(){try{return localStorage.getItem(GKEY)||''}catch(e){return''}}
+function setItem(k,v){try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);return true}catch(e){return false}}
+function syncForms(change){var has=!!getPass(),key=!!getKey();$('gform').hidden=!LIVE||has&&!change;$('gready').hidden=!LIVE||!has;$('keySum').textContent=key?'Fetching from Garmin is on':'Let Sync now fetch from Garmin';$('keyForget').hidden=!key}
+/* read the encrypted file (from the site, unless given) and add what is new; returns how many sessions that was */
+async function sync(source){
   var pw=getPass(),g=$('gstat');
   if(!LIVE){g.textContent='Auto-sync works once this page lives in your Daybook site. This preview has your 21 Dec run typed in from your plan sheet.';return}
-  if(!pw){g.textContent='Enter the passphrase you saved as SYNC_PASSPHRASE on GitHub. You only do this once.';return}
-  if(syncing)return;syncing=true;
+  if(!pw){g.textContent='Enter the passphrase you saved as SYNC_PASSPHRASE on GitHub. You only do this once.';syncForms();return}
+  if(syncing)return;syncing=true;var fresh=0,ok=false;
+  function say(t){if(!fetching||source)g.textContent=t}
   try{
-    var res=await fetch('../garmin-activities.enc.json?t='+Date.now(),{cache:'no-store'});if(!res.ok)throw new Error('http');
-    var doc=await res.json();
+    var doc=source;if(!doc){var res=await fetch('../garmin-activities.enc.json?t='+Date.now(),{cache:'no-store'});if(!res.ok)throw new Error('http');doc=await res.json()}
     var base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
     var key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(doc.salt),iterations:doc.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
     var data=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(doc.iv)},key,b64(doc.ct))));
-    var fresh=0;
-    data.activities.forEach(function(a){if(!S.garmin[a.id]&&a.id.slice(0,10)>=START)fresh++;var t=K.kindOf(a);S.garmin[a.id]={date:a.id.slice(0,10),type:t,km:a.km||(t==='run'?+(a.min/7).toFixed(1):0),min:a.min||0,g:1}});
-    S.updated=data.updated;save();render(fresh>0);if(fresh){if(B)B.burst(14);toast(plural(fresh,'new session')+' from Garmin.')}
-    var old=(Date.now()-new Date(data.updated))/864e5;
-    g.textContent='Synced. Garmin data as of '+new Date(data.updated).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})+'.'+(old>3?" That's a few days old. If you've trained since, check the Garmin sync run on GitHub.":'');
-  }catch(err){g.textContent=err.name==='OperationError'?'That passphrase did not work.':navigator.onLine===false?"You're offline. Bloom will sync when you're back.":"Couldn't load the Garmin data. Try again."}
-  syncing=false;
+    /* the site can lag behind a fetch by a minute; never step back to an older file */
+    if(!S.updated||new Date(data.updated)>=new Date(S.updated)){
+      data.activities.forEach(function(a){if(!S.garmin[a.id]&&a.id.slice(0,10)>=START)fresh++;var t=K.kindOf(a);S.garmin[a.id]={date:a.id.slice(0,10),type:t,km:a.km||(t==='run'?+(a.min/7).toFixed(1):0),min:a.min||0,g:1}});
+      S.updated=data.updated;save();render(fresh>0);if(fresh){if(B)B.burst(14);toast(plural(fresh,'new session')+' from Garmin.')}
+    }
+    var old=(Date.now()-new Date(S.updated))/864e5;ok=true;
+    say('Synced. Garmin data as of '+new Date(S.updated).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})+'.'+(old>3?" That's a few days old. If you've trained since, tap Sync now.":''));
+  }catch(err){
+    if(err.name==='OperationError'){say('That passphrase did not work.');syncForms(true)}
+    else say(navigator.onLine===false?"You're offline. Bloom will sync when you're back.":"Couldn't load the Garmin data. Try again.")}
+  syncing=false;return ok?fresh:undefined;
 }
-$('gform').onsubmit=function(e){e.preventDefault();var v=$('pass').value.trim();if(v){try{localStorage.setItem(PASS,v)}catch(x){}$('pass').value=''}$('gstat').textContent='Syncing…';sync()};
+function wait(ms){return new Promise(function(ok){setTimeout(ok,ms)})}
+function gh(path,opt){return fetch(path,Object.assign({cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+getKey()}},opt))}
+async function lastRun(){var r=await gh(FLOW+'runs?event=workflow_dispatch&per_page=1');if(!r.ok)throw r.status;return(await r.json()).workflow_runs[0]||{id:0}}
+/* ask GitHub to run the Garmin workflow, wait for it, then read what it wrote */
+async function fetchNow(){
+  if(!getKey()){$('gstat').textContent='Syncing…';await sync();return}
+  if(fetching)return;fetching=true;var g=$('gstat'),btn=$('syncNow');btn.disabled=true;btn.textContent='Fetching…';
+  try{
+    g.textContent='Asking GitHub to fetch from Garmin…';
+    var before=(await lastRun()).id,r=await gh(FLOW+'dispatches',{method:'POST',body:JSON.stringify({ref:'main'})});if(!r.ok)throw r.status;
+    var run=null,misses=0;g.textContent='Fetching from Garmin. This usually takes about a minute. You can keep using Bloom.';
+    for(var i=0;i<60&&!(run&&run.status==='completed');i++){await wait(5000);try{var x=await lastRun();misses=0;if(x.id>before)run=x}catch(e){if(typeof e==='number'&&e!==429&&e<500||++misses>5)throw e}}
+    if(!run||run.status!=='completed'){g.textContent='GitHub is taking longer than usual. Your workout will show up next time you open Bloom.'}
+    else if(run.conclusion!=='success'){g.textContent="GitHub couldn't fetch from Garmin this time. Try again in a few minutes. If it keeps happening, look at the Garmin sync run on GitHub."}
+    else{
+      /* the public file straight from the repository, so there is no wait for the site to rebuild */
+      var doc=null;try{var f=await fetch(API+'contents/daybook/garmin-activities.enc.json?ref=main&t='+Date.now(),{cache:'no-store',headers:{Accept:'application/vnd.github.raw+json'}});if(f.ok)doc=await f.json()}catch(e){}
+      while(syncing)await wait(200);
+      if(!doc)fetching=false;
+      var n=await sync(doc);if(n===0)toast('Nothing new on Garmin yet. Has your watch synced to Garmin Connect?');
+    }
+  }catch(e){
+    g.textContent=e===401?'That GitHub key has expired or is wrong. Make a new one and save it below.':e===403||e===404?"That GitHub key isn't allowed to run the Garmin sync. It needs the Daybook repository, with Actions set to Read and write.":navigator.onLine===false?"You're offline. Try again when you're back.":"Couldn't reach GitHub. Try again in a moment.";
+    if(e===401||e===403||e===404)$('keyBox').open=true}
+  fetching=false;btn.disabled=false;btn.textContent='Sync now';
+}
+$('gform').onsubmit=function(e){e.preventDefault();var v=$('pass').value.trim();if(!v)return;setItem(PASS,v);$('pass').value='';syncForms();$('gstat').textContent='Syncing…';sync()};
+$('keyForm').onsubmit=function(e){e.preventDefault();var v=$('ghKey').value.trim();if(!v)return;if(!/^[A-Za-z0-9_]{20,}$/.test(v)){$('gstat').textContent="That doesn't look like a GitHub key. It should start with github_pat_.";return}
+  if(!setItem(GKEY,v)){toast("That didn't save on this device.");return}$('ghKey').value='';$('keyBox').open=false;syncForms();fetchNow()};
+$('keyForget').onclick=function(){setItem(GKEY,'');syncForms();toast('Key removed from this device. You can also delete it on GitHub.')};
+$('passChange').onclick=function(){syncForms(true);$('pass').focus()};
+$('syncNow').onclick=fetchNow;
 
 /* ---------- copies ---------- */
 $('backup').onclick=function(){
@@ -314,10 +353,11 @@ $('feed').onclick=function(){var t=now(),p=C.plan(t);log(K.need(p.t),K.isRun(p.t
 $('other').onclick=$('change').onclick=function(){openDay(now()<START?START:now())};
 document.querySelectorAll('[data-mood]').forEach(function(b){b.onclick=function(){peek=b.dataset.mood===''?null:+b.dataset.mood;if(peek===null)peekBloom=null;closeAll();go('today')}});
 $('peekNext').onclick=function(){var w=C.weekOf(now());peekBloom=((peekBloom===null?w.hit:peekBloom)+1)%(w.planned+1);closeAll();go('today')};
-if(!LIVE){$('demo').hidden=false;$('gform').hidden=true;$('back').hidden=true}
+if(!LIVE){$('demo').hidden=false;$('back').hidden=true}
+syncForms();
 window.addEventListener('hashchange',function(){var t=location.hash.slice(1);if(TABS.indexOf(t)>-1&&t!==tab)go(t)});
 document.addEventListener('visibilitychange',function(){if(!document.hidden){if(!typing())render();sync()}});
-window.addEventListener('online',sync);
+window.addEventListener('online',function(){sync()});
 /* another window changed something: take its copy rather than overwrite it */
 window.addEventListener('storage',function(e){if(e.key!==KEY||!e.newValue)return;try{var n=K.tidy(JSON.parse(e.newValue));Object.keys(S).forEach(function(k){delete S[k]});Object.assign(S,n);if(!typing())pageDay=null;render()}catch(x){}});
 function typing(){var a=document.activeElement;return!!a&&/TEXTAREA|INPUT/.test(a.tagName)}
