@@ -8,10 +8,10 @@ var PLAN=('e5 U q6 W R L15 e4 e6 U q8 W R L18 e5 e6 U q9 W R L21 e5 e6 U q10 M R
 var NAMES={e:'Easy run',q:'Steady run',L:'Long run',U:'Upper body + core',W:'Lower body',M:'Mobility',R:'Rest day',X:'Red Hill Marathon',F:'Open day'};
 var NOTES={e:'Conversational pace.',q:'Includes a block at 7:00/km.',L:'Easy pace. Carry water and fuel.',U:'Strength session.',W:'Keep it light.',M:'Gentle, no heavy lifting.',R:'Resting is part of the plan.',X:'Race day. Start slower than you want to.',F:'No plan today. Anything you do counts.'};
 var LILIES=[
- {name:'Stargazer',edge:'#FBD3D6',body:'#B3063F',deep:'#64002A',dot:'#3A0016'},
+ {name:'Stargazer',edge:'#FBD3DE',body:'#BE0A4E',deep:'#64002A',dot:'#3A0016'},
  {name:'Fire King',edge:'#FFD77A',body:'#E06A06',deep:'#9C2E04',dot:'#541404'},
- {name:'Casa Blanca',edge:'#FFFFFF',body:'#F1E6D6',deep:'#D5D79A',dot:'#B79A68'},
- {name:'Black Beauty',edge:'#EBA3B7',body:'#74062B',deep:'#2C0012',dot:'#160008'},
+ {name:'Casa Blanca',edge:'#FFFFFF',body:'#FAF7F0',deep:'#E3E6BC',dot:'#B79A68'},
+ {name:'Black Beauty',edge:'#CF7A9A',body:'#5C0426',deep:'#2C0012',dot:'#160008'},
  {name:'Citronella',edge:'#FFF1A6',body:'#EDB40A',deep:'#B06F04',dot:'#4A1E04'},
  {name:'Red Hill',edge:'#FFD9A6',body:'#CF1F0B',deep:'#740A04',dot:'#360402'}];
 var FEELS=['Heavy','Tired','Okay','Good','Flying'];
