@@ -127,6 +127,19 @@ dialog[open]{animation:up .28s ease-out}@keyframes up{from{transform:translateY(
 #toast button{background:none;border-color:#6B5E4B;color:#F0B568;min-height:38px;padding:6px 14px}
 a{color:var(--rust)}
 @media (max-width:760px){.cols,.weeks{grid-template-columns:minmax(0,1fr)}.bed{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}h1{font-size:40px}.tiles{grid-template-columns:1fr 1fr}}
-/* phone: the flower, then what to do today, then the rest */
-@media (max-width:760px){#t-today .cols{display:flex;flex-direction:column;align-items:stretch}#t-today .col{display:contents}#sunlight{order:1}.later{order:2}.stage{aspect-ratio:1/1.02}#say{margin-top:2px}}
+/* phone: a small framed flower, then what to do today, then the rest, with air between them */
+@media (max-width:760px){
+  body{padding:calc(26px + env(safe-area-inset-top)) 24px calc(112px + env(safe-area-inset-bottom))}
+  .top{margin-bottom:30px;align-items:flex-start}h1{font-size:34px}.big{font-size:28px}.top .hand{font-size:19px;opacity:.85}
+  h2{font-size:27px}.head{margin-bottom:24px}
+  .cols{gap:30px}.col{gap:30px}.weeks{gap:26px}.bed{gap:22px 18px;margin-bottom:32px}
+  .paper{padding:20px}
+  #t-today .cols{display:flex;flex-direction:column;align-items:stretch}#t-today .col{display:contents}#sunlight{order:1}.later{order:2}
+  #scene{width:min(248px,72%);margin:0 auto;padding:10px 10px 12px;rotate:-1.2deg}
+  .stage{aspect-ratio:1/1.08}
+  #lilyHint{display:none}.cap{justify-content:center;margin-top:8px}#lilyName{font-size:21px}#say{font-size:18px;line-height:1.25;margin-top:0;color:var(--mute)}
+  #other,#change{border-color:transparent;background:none;padding:8px 4px;color:var(--mute);text-decoration:underline;text-underline-offset:4px}#other{margin-right:14px}
+  .next{margin-top:6px}
+  nav{width:min(330px,calc(100% - 48px));border-radius:20px;padding:4px}nav button{padding:6px 0 5px;font-size:11px;min-height:46px;border-radius:16px}nav svg{width:20px;height:20px}
+}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}

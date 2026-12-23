@@ -21,7 +21,7 @@ function make3d(host){
   r.setPixelRatio(ratio);r.outputEncoding=T.sRGBEncoding;r.toneMapping=T.CustomToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;r.shadowMap.autoUpdate=false;
   var el=r.domElement;el.style.cssText='width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab';el.setAttribute('role','img');
   var wrap=document.createElement('div');wrap.className='sc stage';wrap.appendChild(el);host.textContent='';host.appendChild(wrap);
-  var scene=new T.Scene(),cam=new T.PerspectiveCamera(34,.8,.1,50);cam.position.set(0,.9,7.2);cam.lookAt(0,.05,0);
+  var scene=new T.Scene(),cam=new T.PerspectiveCamera(34,.8,.1,50);cam.position.set(.04,1.05,8.9);cam.lookAt(.04,.12,0);
   var sun=new T.DirectionalLight(0xffd39a,1),back=new T.DirectionalLight(0xff9a50,1);
   sun.position.set(4.2,4.4,3.4);back.position.set(-3,3.4,-4);scene.add(sun,back);
   sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.008;sun.shadow.normalBias=.03;sun.shadow.radius=3.2;
@@ -270,11 +270,17 @@ function make3d(host){
     away=true;r.setPixelRatio(1);r.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();
     air.visible=false;sky('gold');paintKind(kind);if(Math.abs(open-drawn)>.0005){drawn=open;pose(open)}lights(1);plant.rotation.set(0,0,0);
     heads.forEach(function(h){h.group.rotation.x=h.lift;h.group.rotation.z=h.roll});r.shadowMap.needsUpdate=true;draw();
-    return shots[key]=el.toDataURL('image/jpeg',.88);
+    shots[key]=el.toDataURL('image/jpeg',.88);
+    /* put the live flower back before anyone can see the still in its place */
+    if(wrap.clientWidth){home();drawn=o;pose(o);lights(glow);plant.rotation.y=spin;r.shadowMap.needsUpdate=true;draw()}
+    return shots[key];
   }
   /* stills for the film roll and garden, one at a time so the page never stalls */
-  function picture(img,open,kind){var s=shots[[open.toFixed(3),kind,320,400].join()];if(s){img.src=s;return}queue.push([img,open,kind]);if(queue.length===1)setTimeout(next,30)}
-  function next(){var q=queue[0];if(q&&(q[0].isConnected||shots[[q[1].toFixed(3),q[2],320,400].join()]))q[0].src=snap(q[1],q[2]);queue.shift();if(queue.length)setTimeout(next,45)}
+  function picture(img,open,kind){var s=shots[[open.toFixed(3),kind,320,400].join()];if(s){img.src=s;return}img.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';queue.push([img,open,kind]);if(queue.length===1)setTimeout(next,30)}
+  function next(){
+    queue=queue.filter(function(q){return q[0].isConnected});if(!queue.length)return;
+    var i=Math.max(0,queue.findIndex(function(q){return q[0].offsetParent})),q=queue.splice(i,1)[0];/* what is on screen comes first */
+    q[0].src=snap(q[1],q[2]);if(queue.length)setTimeout(next,45)}
   function home(){away=false;r.setPixelRatio(ratio);r.setSize(wrap.clientWidth||1,wrap.clientHeight||1,false);cam.aspect=(wrap.clientWidth||4)/(wrap.clientHeight||5);cam.updateProjectionMatrix();air.visible=true;sky(skyNow);paintKind(kindNow);drawn=-1}
   function frame(now){
     if(!seen||document.hidden){running=false;return}
