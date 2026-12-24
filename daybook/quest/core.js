@@ -6,7 +6,7 @@ var START='2026-12-21',RACE='2027-01-30',RACE_KM=42.2;
 var PLAN=('e5 U q6 W R L15 e4 e6 U q8 W R L18 e5 e6 U q9 W R L21 e5 e6 U q10 M R L24 e5 '+
  'e5 U q7 M R L14 e4 e5 M q5 R e3 X42.2 R').split(' ');
 var NAMES={e:'Easy run',q:'Steady run',L:'Long run',U:'Upper body + core',W:'Lower body',M:'Mobility',R:'Rest day',X:'Red Hill Marathon',F:'Open day'};
-var NOTES={e:'Conversational pace.',q:'Includes a block at 7:00/km.',L:'Easy pace. Carry water and fuel.',U:'Strength session.',W:'Keep it light.',M:'Gentle, no heavy lifting.',R:'Resting is part of the plan.',X:'Race day. Start slower than you want to.',F:'No plan today. Anything you do counts.'};
+var NOTES={e:'Conversational pace.',q:'Includes a block at your steady pace.',L:'Easy pace. Carry water and fuel.',U:'Strength session.',W:'Keep it light.',M:'Gentle, no heavy lifting.',R:'Resting is part of the plan.',X:'Race day. Start slower than you want to.',F:'No plan today. Anything you do counts.'};
 var LILIES=[
  {name:'Stargazer',edge:'#FBD3DE',body:'#BE0A4E',deep:'#64002A',dot:'#3A0016'},
  {name:'Fire King',edge:'#FFD77A',body:'#E06A06',deep:'#9C2E04',dot:'#541404'},
@@ -16,6 +16,8 @@ var LILIES=[
  {name:'Red Hill',edge:'#FFD9A6',body:'#CF1F0B',deep:'#740A04',dot:'#360402'}];
 var FEELS=['Heavy','Tired','Okay','Good','Flying'];
 var FREE_GOAL=3;
+/* target pace in seconds a km, fastest first: easy, steady block, long. The race uses the pace on the Race screen */
+var PACES={e:[465,495],q:[420,420],L:[450,480]};
 
 function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function date(k){var p=k.split('-');return new Date(+p[0],p[1]-1,+p[2],12)}
@@ -28,6 +30,8 @@ function kindOf(a){var s=(a.type||'')+' '+(a.name||'');return /run|jog|marathon|
 function round1(n){return +(+n).toFixed(1)}
 function clock(sec){sec=Math.round(sec);var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')}
 
+function parsePace(t){var m=/^\s*(\d{1,2})[:.](\d\d)\s*$/.exec(t),s=m&&+m[2]<60?m[1]*60+ +m[2]:0;return s>=180&&s<=900?s:0}
+function hours(sec){var m=Math.round(sec/60),h=Math.floor(m/60);m%=60;return h?h+' h'+(m?' '+m:''):m+' min'}
 /* fill in whatever an older save, or a backup file, is missing or has wrong */
 function tidy(raw){
   var S=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};
@@ -40,6 +44,8 @@ function tidy(raw){
   Object.keys(S.plan).forEach(function(k){if(!/^[eqLUWMR][\d.]*$/.test(S.plan[k]))delete S.plan[k]});
   Object.keys(S.notes).forEach(function(k){var n=S.notes[k];if(!day.test(k)||!n||typeof n!=='object'){delete S.notes[k];return}n.text=typeof n.text==='string'?n.text:'';n.feel=n.feel>=1&&n.feel<=5?Math.round(n.feel):0});
   var r=S.race;r.pace=r.pace>=180&&r.pace<=900?+r.pace:420;r.start=/^\d\d:\d\d$/.test(r.start)?r.start:'06:00';r.fuel=r.fuel>=15&&r.fuel<=90?+r.fuel:40;r.ease=!!r.ease;r.letter=typeof r.letter==='string'?r.letter:'';
+  if(!S.paces||typeof S.paces!=='object')S.paces={};
+  ['e','q','L'].forEach(function(t){var p=S.paces[t];S.paces[t]=Array.isArray(p)&&p.length===2&&p.every(function(n){return typeof n==='number'&&n>=180&&n<=900})?p.slice().sort(function(a,b){return a-b}):PACES[t].slice()});
   if(!Array.isArray(r.kit))r.kit=['Race number and pins','Shoes you have already run long in','Fuel you have tested','Watch charged','Anti-chafe','Something warm for the start','Breakfast sorted'].map(function(t){return{t:t,d:false}});
   r.kit=r.kit.filter(function(x){return x&&typeof x.t==='string'}).map(function(x){return{t:x.t,d:!!x.d}});
   S.updated=typeof S.updated==='string'?S.updated:'';
@@ -55,6 +61,13 @@ function Core(S){
     return g.concat(S.manual.filter(function(a){return a.date===k&&!g.some(function(x){return x.type===a.type})}));
   }
   function done(k){var n=need(plan(k).t);return!!n&&entries(k).some(function(a){return a.type===n})}
+  /* what to aim for on day k: null when it isn't a run */
+  function target(k){
+    var p=plan(k);if(!isRun(p.t))return null;var a=p.t==='X'?[S.race.pace,S.race.pace]:S.paces[p.t],same=a[0]===a[1],text=clock(a[0])+(same?'':'–'+clock(a[1])),lo=hours(a[0]*p.km),hi=hours(a[1]*p.km);
+    return{text:text,line:(p.t==='q'?'block at ':'')+text+' /km',time:p.t==='q'?'for the block':'about '+(lo===hi?lo:lo+' to '+hi)};
+  }
+  /* the pace really run on day k, from runs that have both distance and time; 0 if unknown */
+  function ran(k){var km=0,m=0;entries(k).forEach(function(a){if(a.type==='run'&&a.km&&a.min){km+=a.km;m+=a.min}});return km?m*60/km:0}
   function simulate(today){
     var e=60,streak=0,best=0,n=diff(START,today);
     for(var i=0;i<=n;i++){
@@ -108,10 +121,10 @@ function Core(S){
     function esc(s){return s.replace(/([\\;,])/g,'\\$1')}
     var stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,''),o=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Bloom//Training journal//EN','CALSCALE:GREGORIAN','X-WR-CALNAME:Bloom'];
     for(var i=0;i<PLAN.length;i++){var k=add(START,i),p=plan(k);if(k<today||p.t==='R')continue;
-      o.push('BEGIN:VEVENT','UID:bloom-'+k+'@daybook','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+k.replace(/-/g,''),'DTEND;VALUE=DATE:'+add(k,1).replace(/-/g,''),'SUMMARY:'+esc(NAMES[p.t]+(p.km?' '+p.km+' km':'')),'DESCRIPTION:'+esc(NOTES[p.t]),'TRANSP:TRANSPARENT','END:VEVENT')}
+      o.push('BEGIN:VEVENT','UID:bloom-'+k+'@daybook','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+k.replace(/-/g,''),'DTEND;VALUE=DATE:'+add(k,1).replace(/-/g,''),'SUMMARY:'+esc(NAMES[p.t]+(p.km?' '+p.km+' km':'')),'DESCRIPTION:'+esc(NOTES[p.t]+(target(k)?' Pace: '+target(k).line+'.':'')),'TRANSP:TRANSPARENT','END:VEVENT')}
     return o.concat('END:VCALENDAR','').join('\r\n');
   }
-  return{inPlan:inPlan,code:code,plan:plan,entries:entries,done:done,simulate:simulate,weekOf:weekOf,weeks:weeks,sessions:sessions,swaps:swaps,swap:swap,totals:totals,finds:finds,ics:ics};
+  return{target:target,ran:ran,inPlan:inPlan,code:code,plan:plan,entries:entries,done:done,simulate:simulate,weekOf:weekOf,weeks:weeks,sessions:sessions,swaps:swaps,swap:swap,totals:totals,finds:finds,ics:ics};
 }
 /* splits that all land on the same finish time. ease = first 10 km ten seconds a km slower, paid back over the rest */
 function splits(pace,ease){
@@ -119,6 +132,6 @@ function splits(pace,ease){
   function at(km){return km<=10?km*slow:10*slow+(km-10)*fast}
   return{at:at,finish:at(RACE_KM),first:slow,rest:fast,rows:[5,10,15,20,21.1,25,30,35,40,RACE_KM].map(function(km){return{km:km,t:at(km)}}),kmAt:function(sec){return sec<=10*slow?sec/slow:10+(sec-10*slow)/fast}};
 }
-var api={Core:Core,tidy:tidy,splits:splits,START:START,RACE:RACE,RACE_KM:RACE_KM,PLAN:PLAN,NAMES:NAMES,NOTES:NOTES,LILIES:LILIES,FEELS:FEELS,iso:iso,date:date,add:add,diff:diff,isRun:isRun,need:need,kindOf:kindOf,round1:round1,clock:clock};
+var api={parsePace:parsePace,PACES:PACES,Core:Core,tidy:tidy,splits:splits,START:START,RACE:RACE,RACE_KM:RACE_KM,PLAN:PLAN,NAMES:NAMES,NOTES:NOTES,LILIES:LILIES,FEELS:FEELS,iso:iso,date:date,add:add,diff:diff,isRun:isRun,need:need,kindOf:kindOf,round1:round1,clock:clock};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.Bloom=api;
 })(this);

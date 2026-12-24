@@ -64,6 +64,7 @@ function bud(){return svg('<svg viewBox="0 0 40 60" aria-hidden="true"><path d="
 function typeName(t){return{run:'Run',strength:'Gym',walk:'Walk',other:'Other'}[t]}
 function entText(a){return typeName(a.type)+(a.km?' · '+K.round1(a.km)+' km':'')+(a.min?' · '+a.min+' min':'')}
 function paceOf(a){return a.type==='run'&&a.km&&a.min?K.clock(a.min*60/a.km)+' /km':''}
+function aim(el,k){var t=C.target(k);el.hidden=!t;el.replaceChildren();if(t)el.append(h('b',{},t.text),h('span',{class:'mute'},'per km · '+t.time))}
 function title(p){return K.NAMES[p.t]+(p.km&&p.t!=='X'?' · '+p.km+' km':'')}
 function download(name,blob){var a=h('a',{href:URL.createObjectURL(blob),download:name});document.body.append(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},30000)}
 function changed(pop){save();render(pop);redrawDay()}
@@ -103,6 +104,7 @@ function renderToday(pop){
   $('todayLbl').textContent=fmt(today,{weekday:'long',day:'numeric',month:'long'});
   $('quest').textContent=title(p);
   $('qnote').textContent=p.off?'You turned this one into rest. Nothing is lost.':K.NOTES[p.t];
+  aim($('aim'),today);
   var f=$('feed');f.hidden=before||!want;f.textContent=done?'Done ✓':p.t==='X'?'I ran it':'I did it';f.disabled=done;
   $('change').hidden=before||p.t==='X'||p.t==='F'||done;$('other').textContent=want?'Log something else':any?'Log something else':'Log a session';
   var tm=add(today,1),tp=C.plan(tm);$('tomorrow').textContent='Tomorrow: '+title(tp);
@@ -168,6 +170,21 @@ async function postcard(){
 $('wShare').onclick=function(){postcard().catch(function(){toast("The postcard didn't work this time.")})};
 
 /* ---------- plan ---------- */
+var PACE_ROWS=[['e','Easy run'],['q','Steady block'],['L','Long run']];
+function fillPaces(){
+  $('paceRows').replaceChildren.apply($('paceRows'),PACE_ROWS.map(function(x){var a=S.paces[x[0]];
+    function box(i,w){return h('input',{id:'pc-'+x[0]+i,value:K.clock(a[i]),maxlength:5,autocomplete:'off','aria-label':x[1]+', '+w+' pace'})}
+    return h('div',{class:'paceRow'},h('span',{},x[1]),box(0,'fastest'),h('span',{class:'mute'},'to'),box(1,'slowest'))}));
+}
+$('paceBox').ontoggle=function(){if(this.open){$('paceMsg').textContent='';fillPaces()}};
+function setPaces(next,msg){var old=S.paces;S.paces=next;save();fillPaces();render();toast(msg,function(){S.paces=old;save();fillPaces();render()})}
+$('paceForm').onsubmit=function(e){
+  e.preventDefault();var next={},bad=null;
+  PACE_ROWS.forEach(function(x){next[x[0]]=[0,1].map(function(i){var el=$('pc-'+x[0]+i),s=K.parsePace(el.value);if(!s&&!bad)bad=el;return s}).sort(function(a,b){return a-b})});
+  if(bad){$('paceMsg').textContent='Write each pace like 7:30, between 3:00 and 15:00.';bad.focus();return}
+  $('paceMsg').textContent='';setPaces(next,'Paces saved.');
+};
+$('paceReset').onclick=function(){$('paceMsg').textContent='';setPaces(JSON.parse(JSON.stringify(K.PACES)),'Back to the original paces.')};
 function renderPlan(){
   var today=now(),ws=C.weeks(today),t=C.totals(today),tiles=$('tiles');tiles.textContent='';
   [[t.km,'km run'],[t.longest||'–','longest run, km'],[t.gym,'gym sessions'],[t.pace?K.clock(t.pace):'–','average pace, /km']].forEach(function(x){tiles.append(h('div',{},h('b',{},String(x[0])),h('span',{},x[1])))});
@@ -181,7 +198,7 @@ function renderPlan(){
     var s=h('section',{class:'paper wk'+(w.state==='now'?' now':'')},h('div',{class:'row between',style:'margin-bottom:8px'},h('h3',{},'Week '+(w.w+1)),h('span',{class:'mute'},w.free?w.km+' km':w.state==='next'?w.kmPlanned+' km':w.km+' of '+w.kmPlanned+' km')));
     for(var i=0;i<7;i++)(function(k){var p=C.plan(k),n=K.need(p.t),ok=C.done(k),es=C.entries(k),st=ok||es.length?'✓':p.off?'let go':p.moved?'moved':k<today&&n?'missed':'';
       if(es.length&&k<=today){var km=es.reduce(function(a,b){return a+(b.type==='run'?b.km:0)},0);if(km)st=K.round1(km)+' km ✓'}
-      s.append(h('button',{class:'day'+(ok||es.length?' done':'')+(k===today?' now':''),onclick:function(){openDay(k)}},h('span',{},fmt(k,{weekday:'short',day:'numeric'})),h('span',{},title(p)),h('span',{class:'st'},st)))})(add(w.from,i));
+      s.append(h('button',{class:'day'+(ok||es.length?' done':'')+(k===today?' now':''),onclick:function(){openDay(k)}},h('span',{},fmt(k,{weekday:'short',day:'numeric'})),h('span',{},title(p),C.target(k)?h('small',{},C.target(k).line):null),h('span',{class:'st'},st,k<=today&&C.ran(k)?h('small',{},K.clock(C.ran(k))+' /km'):null)))})(add(w.from,i));
     box.append(s)});
 }
 $('ics').onclick=function(){if(now()>RACE){toast('The plan is finished. Nothing left to add.');return}download('bloom-plan.ics',new Blob([C.ics(now())],{type:'text/calendar'}));toast('Open the file to add it. If you move a day later, export it again.')};
@@ -195,7 +212,7 @@ function renderRace(){
   $('finish').textContent=K.clock(sp.finish);$('finishAt').textContent=at(sp.finish);
   if(document.activeElement!==$('start'))$('start').value=r.start;if(document.activeElement!==$('fuel'))$('fuel').value=r.fuel;$('ease').checked=r.ease;
   var t=C.totals(today);
-  $('paceNote').textContent=(r.ease?'First 10 km at '+K.clock(sp.first)+', then '+K.clock(sp.rest)+'. ':'')+(t.pace?'Your runs on this plan average '+K.clock(t.pace)+' /km. ':'')+(r.pace===420?'7:00 is the pace in your steady runs. ':'')+'Check the start time in your race pack.';
+  $('paceNote').textContent=(r.ease?'First 10 km at '+K.clock(sp.first)+', then '+K.clock(sp.rest)+'. ':'')+(t.pace?'Your runs on this plan average '+K.clock(t.pace)+' /km. ':'')+(r.pace===S.paces.q[0]&&r.pace===S.paces.q[1]?K.clock(r.pace)+' is the pace in your steady runs. ':'')+'Check the start time in your race pack.';
   $('splits').replaceChildren.apply($('splits'),sp.rows.map(function(x){return h('tr',{class:x.km===K.RACE_KM?'end':''},h('td',{},x.km===21.1?'21.1 half':String(x.km)),h('td',{},K.clock(x.t)),h('td',{},at(x.t)))}));
   var f=[];for(var m=r.fuel;m*60<sp.finish-600;m+=r.fuel)f.push(Math.round(sp.kmAt(m*60)));
   $('fuelNote').textContent=f.length?'Fuel near km '+f.join(', ')+'.':'';
@@ -227,6 +244,7 @@ function drawDay(){
   var k=dayK,today=now(),p=C.plan(k),want=K.need(p.t),done=C.done(k),body=$('dBody'),open=k<=today;body.textContent='';
   $('dPrev').disabled=k<=START;$('dDate').textContent=(k===today?'Today · ':'')+fmt(k,{weekday:'long',day:'numeric',month:'long'});
   $('dTitle').textContent=title(p);$('dNote').textContent=p.off?'You turned this one into rest.':p.moved?'Moved here from another day. '+K.NOTES[p.t]:K.NOTES[p.t];
+  aim($('dAim'),k);
   var es=C.entries(k),seen={};
   es.forEach(function(a){
     var key=k+a.type,first=!seen[key];seen[key]=1;
