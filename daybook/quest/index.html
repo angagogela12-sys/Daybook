@@ -38,7 +38,7 @@
     </div>
     <div class="col">
       <section class="paper tape">
-        <p class="lbl" id="todayLbl"></p><h2 id="quest"></h2><p class="mute" id="qnote"></p>
+        <p class="lbl" id="todayLbl"></p><h2 id="quest"></h2><p class="mute" id="qnote"></p><p class="aim" id="aim"></p>
         <button class="main" id="feed"></button>
         <div class="row" style="margin-top:10px"><button id="other">Log something else</button><button id="change">Change today</button></div>
         <p class="next" id="tomorrow"></p>
@@ -68,6 +68,9 @@
     <p class="mute" id="readout" aria-live="polite"></p>
     <div class="chart" id="chart"></div>
   </section>
+  <details class="paper" id="paceBox" style="margin-bottom:20px"><summary>Target paces</summary>
+    <form id="paceForm"><p class="mute">Minutes and seconds per km. On easy days, slow down if you can't chat comfortably, whatever the number says.</p><div id="paceRows"></div>
+    <p class="mute" id="paceMsg" aria-live="polite"></p><div class="row"><button>Save paces</button><button type="button" class="link" id="paceReset">Back to the originals</button></div></form></details>
   <div class="weeks" id="weeks"></div>
   <div class="row" style="margin-top:20px"><button id="ics">Add the plan to my calendar</button></div>
 </div>
@@ -105,7 +108,7 @@
 
 <dialog id="day" aria-labelledby="dTitle"><div class="sheet">
   <div class="row between nowrap"><button id="dPrev" aria-label="Day before">‹</button><p class="lbl" id="dDate"></p><button id="dNext" aria-label="Day after">›</button></div>
-  <h2 id="dTitle"></h2><p class="mute" id="dNote"></p>
+  <h2 id="dTitle"></h2><p class="mute" id="dNote"></p><p class="aim" id="dAim"></p>
   <div id="dBody"></div>
   <button class="main" data-close>Close</button>
 </div></dialog>
